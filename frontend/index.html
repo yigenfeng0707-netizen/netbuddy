@@ -1,0 +1,1175 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NetBuddy · 网络运营智能体驾驶舱</title>
+<style>
+  :root{
+    --bg:#f3f6fb;
+    --surface:#ffffff;
+    --surface-2:#f8fafc;
+    --border:#e2e8f0;
+    --border-strong:#cbd5e1;
+    --text:#0f172a;
+    --text-2:#475569;
+    --text-3:#94a3b8;
+    --primary:#1d4ed8;
+    --primary-soft:#eff6ff;
+    --primary-dark:#1e40af;
+    --green:#15803d;
+    --green-soft:#dcfce7;
+    --amber:#b45309;
+    --amber-soft:#fef3c7;
+    --red:#b91c1c;
+    --red-soft:#fee2e2;
+    --shadow:0 1px 2px rgba(15,23,42,.04),0 6px 18px rgba(15,23,42,.05);
+    --radius:12px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:"Microsoft YaHei","PingFang SC","Hiragino Sans GB","Segoe UI",system-ui,-apple-system,sans-serif;
+    font-size:14px;
+    line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+  }
+  button,select,input,textarea{font:inherit;color:inherit}
+  button{cursor:pointer}
+  .hidden{display:none !important}
+
+  /* 顶部栏 */
+  .topbar{
+    position:sticky;top:0;z-index:40;
+    background:#0f172a;color:#f8fafc;
+    padding:12px 24px;
+    display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;
+    box-shadow:0 2px 12px rgba(15,23,42,.18);
+  }
+  .brand{display:flex;align-items:center;gap:12px}
+  .brand-mark{
+    width:36px;height:36px;border-radius:10px;
+    background:linear-gradient(135deg,#3b82f6,#22d3ee);
+    display:flex;align-items:center;justify-content:center;
+    font-weight:800;font-size:16px;color:#fff;letter-spacing:-.5px;
+    box-shadow:0 4px 12px rgba(59,130,246,.4);
+  }
+  .brand-title{font-size:17px;font-weight:700;letter-spacing:.2px;line-height:1.2}
+  .brand-sub{font-size:11px;color:#94a3b8;margin-top:2px}
+  .tag{
+    display:inline-block;padding:2px 8px;border-radius:999px;
+    font-size:11px;font-weight:600;
+    background:rgba(34,211,238,.14);color:#67e8f9;border:1px solid rgba(34,211,238,.3);
+  }
+  .filters{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+  .filter-field{display:flex;align-items:center;gap:6px;font-size:12px;color:#cbd5e1}
+  .filter-field select{
+    background:#1e293b;color:#f8fafc;border:1px solid #334155;border-radius:8px;
+    padding:6px 10px;min-width:116px;outline:none;
+  }
+  .filter-field select:focus{border-color:#60a5fa}
+  .btn{
+    border:1px solid var(--border-strong);background:#fff;color:var(--text);
+    border-radius:8px;padding:7px 13px;font-size:13px;font-weight:600;
+    display:inline-flex;align-items:center;gap:6px;transition:.15s;
+  }
+  .btn:hover{background:var(--surface-2);border-color:#94a3b8}
+  .btn:disabled{opacity:.55;cursor:not-allowed}
+  .btn-primary{background:var(--primary);border-color:var(--primary);color:#fff}
+  .btn-primary:hover{background:var(--primary-dark);border-color:var(--primary-dark)}
+  .btn-ghost-dark{
+    background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.18);color:#e2e8f0;
+  }
+  .btn-ghost-dark:hover{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.3)}
+  .btn-sm{padding:4px 9px;font-size:12px;border-radius:6px}
+  .btn-danger{background:var(--red-soft);border-color:#fca5a5;color:var(--red)}
+  .btn-danger:hover{background:#fecaca}
+
+  /* 状态横幅 */
+  .banner{
+    margin:14px 24px 0;padding:10px 14px;border-radius:10px;
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    font-size:13px;font-weight:500;
+  }
+  .banner-error{background:#fef2f2;border:1px solid #fecaca;color:#991b1b}
+  .banner-info{background:#eff6ff;border:1px solid #bfdbfe;color:#1e40af}
+  .banner-ok{background:#f0fdf4;border:1px solid #bbf7d0;color:#166534}
+
+  /* 布局 */
+  .dashboard{max-width:1560px;margin:0 auto;padding:18px 24px 48px}
+  .kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:16px}
+  .kpi{
+    background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+    padding:16px 18px;box-shadow:var(--shadow);position:relative;overflow:hidden;
+  }
+  .kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--primary)}
+  .kpi.kpi-green::before{background:var(--green)}
+  .kpi.kpi-red::before{background:var(--red)}
+  .kpi.kpi-amber::before{background:var(--amber)}
+  .kpi-label{font-size:12px;color:var(--text-2);font-weight:600;display:flex;align-items:center;justify-content:space-between}
+  .kpi-value{font-size:28px;font-weight:800;letter-spacing:-.5px;margin:6px 0 2px;line-height:1.2}
+  .kpi-value small{font-size:13px;font-weight:600;color:var(--text-3);margin-left:3px}
+  .kpi-hint{font-size:12px;color:var(--text-3)}
+  .grid-2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;margin-bottom:16px}
+  .card{
+    background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+    box-shadow:var(--shadow);margin-bottom:16px;overflow:hidden;
+  }
+  .grid-2 > .card{margin-bottom:0}
+  .card-head{
+    padding:14px 18px;border-bottom:1px solid var(--border);
+    display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+    background:linear-gradient(180deg,#fff,#fbfdff);
+  }
+  .card-title{font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px}
+  .card-title .dot{width:8px;height:8px;border-radius:50%;background:var(--primary)}
+  .card-sub{font-size:12px;color:var(--text-3);font-weight:400;margin-left:4px}
+  .card-body{padding:16px 18px}
+  .toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+
+  /* 徽章 */
+  .badge{
+    display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;
+    font-size:11px;font-weight:700;white-space:nowrap;
+  }
+  .badge-green{background:var(--green-soft);color:var(--green)}
+  .badge-red{background:var(--red-soft);color:var(--red)}
+  .badge-amber{background:var(--amber-soft);color:var(--amber)}
+  .badge-blue{background:var(--primary-soft);color:var(--primary)}
+  .badge-gray{background:#f1f5f9;color:var(--text-2)}
+
+  /* 表格 */
+  .table-wrap{width:100%;overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{padding:9px 10px;text-align:left;border-bottom:1px solid var(--border);white-space:nowrap}
+  th{
+    font-size:12px;font-weight:700;color:var(--text-2);background:var(--surface-2);
+    position:sticky;top:0;
+  }
+  tbody tr:hover{background:#f8fafc}
+  tbody tr:last-child td{border-bottom:none}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+  .cell-strong{font-weight:700}
+  .cell-muted{color:var(--text-3);font-size:12px}
+  .link-btn{border:none;background:none;color:var(--primary);font-weight:600;padding:2px 4px;font-size:12px}
+  .link-btn:hover{text-decoration:underline}
+
+  /* 排名图 */
+  .chart-wrap{margin-bottom:14px;padding:6px 0 2px;border-bottom:1px dashed var(--border)}
+  .chart-wrap svg{width:100%;height:auto;display:block}
+  .chart-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:var(--text-2);margin-top:6px}
+  .legend-item{display:inline-flex;align-items:center;gap:5px}
+  .legend-swatch{width:10px;height:10px;border-radius:3px;display:inline-block}
+
+  /* 进度条 */
+  .progress{height:7px;background:#e2e8f0;border-radius:999px;overflow:hidden;min-width:80px}
+  .progress > span{display:block;height:100%;border-radius:999px;background:var(--primary)}
+  .progress.green > span{background:var(--green)}
+  .progress.amber > span{background:var(--amber)}
+  .progress.red > span{background:var(--red)}
+  .progress-row{display:flex;align-items:center;gap:8px}
+  .progress-row .progress{flex:1}
+
+  /* 状态区 */
+  .state{
+    padding:28px 16px;text-align:center;color:var(--text-2);font-size:13px;
+  }
+  .state-icon{font-size:22px;margin-bottom:6px;opacity:.7}
+  .state-title{font-weight:700;color:var(--text);margin-bottom:4px}
+  .state-desc{color:var(--text-3);margin-bottom:10px;word-break:break-word}
+  .spinner{
+    width:24px;height:24px;border:3px solid #dbeafe;border-top-color:var(--primary);
+    border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 10px;
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .skeleton{background:linear-gradient(90deg,#eef2f7 25%,#e2e8f0 50%,#eef2f7 75%);background-size:200% 100%;animation:shimmer 1.2s infinite;border-radius:6px;height:14px;margin:9px 0}
+  @keyframes shimmer{to{background-position:-200% 0}}
+
+  /* 智能问数 */
+  .agent-intro{font-size:12px;color:var(--text-3);margin-bottom:10px}
+  .quick-questions{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px}
+  .chip{
+    border:1px solid var(--border);background:var(--surface-2);color:var(--text-2);
+    border-radius:999px;padding:4px 11px;font-size:12px;transition:.15s;
+  }
+  .chip:hover{border-color:var(--primary);color:var(--primary);background:var(--primary-soft)}
+  .chat-form{display:flex;gap:8px;margin-bottom:14px}
+  .chat-form input{
+    flex:1;border:1px solid var(--border-strong);border-radius:8px;padding:9px 12px;outline:none;background:#fff;
+  }
+  .chat-form input:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(29,78,216,.1)}
+  .answer-box{
+    background:var(--primary-soft);border:1px solid #dbeafe;border-radius:10px;
+    padding:13px 15px;margin-bottom:12px;
+  }
+  .answer-label{font-size:11px;font-weight:700;color:var(--primary);letter-spacing:.5px;margin-bottom:5px;text-transform:uppercase}
+  .answer-text{font-size:14px;color:#172554;white-space:pre-wrap;line-height:1.7}
+  .intent-line{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:9px}
+  .steps-box{border:1px solid var(--border);border-radius:10px;margin-bottom:12px;overflow:hidden}
+  .steps-head{
+    padding:8px 12px;background:var(--surface-2);font-size:12px;font-weight:700;color:var(--text-2);
+    display:flex;align-items:center;justify-content:space-between;cursor:pointer;
+  }
+  .steps-list{padding:10px 14px}
+  .step-item{
+    display:flex;gap:10px;padding:6px 0;border-bottom:1px dashed var(--border);font-size:12px;
+  }
+  .step-item:last-child{border-bottom:none}
+  .step-idx{
+    flex:0 0 22px;height:22px;border-radius:50%;background:var(--primary-soft);color:var(--primary);
+    font-weight:700;font-size:11px;display:flex;align-items:center;justify-content:center;
+  }
+  .step-main{flex:1;min-width:0;word-break:break-word}
+  .step-tool{font-weight:700;color:var(--text)}
+  .step-detail{color:var(--text-3);font-size:11px;margin-top:2px}
+  .data-preview{border:1px solid var(--border);border-radius:10px;padding:10px 12px;background:#fff}
+  .data-preview-title{font-size:12px;font-weight:700;color:var(--text-2);margin-bottom:8px}
+  .facts{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+  .fact{background:var(--surface-2);border:1px solid var(--border);border-radius:6px;padding:3px 8px;font-size:11px;color:var(--text-2)}
+  .fact b{color:var(--text)}
+
+  /* 报告 */
+  .markdown{
+    font-size:13px;line-height:1.7;color:var(--text);
+    max-height:340px;overflow:auto;border:1px solid var(--border);border-radius:10px;
+    padding:12px 14px;background:var(--surface-2);
+  }
+  .markdown h1,.markdown h2,.markdown h3{margin:10px 0 6px;font-size:14px}
+  .markdown h1{font-size:16px}
+  .markdown p{margin:6px 0}
+  .markdown ul{margin:6px 0;padding-left:20px}
+  .markdown table{margin:8px 0;font-size:12px;background:#fff}
+  .markdown code{background:#e2e8f0;padding:1px 4px;border-radius:4px;font-size:12px}
+  .markdown hr{border:none;border-top:1px solid var(--border);margin:10px 0}
+
+  /* 弹窗 */
+  .modal-mask{
+    position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:80;
+    display:flex;align-items:center;justify-content:center;padding:20px;
+  }
+  .modal{
+    background:#fff;border-radius:14px;width:min(680px,100%);max-height:85vh;overflow:auto;
+    box-shadow:0 20px 60px rgba(15,23,42,.25);
+  }
+  .modal-head{
+    padding:14px 18px;border-bottom:1px solid var(--border);
+    display:flex;align-items:center;justify-content:space-between;
+  }
+  .modal-title{font-size:15px;font-weight:700}
+  .modal-body{padding:16px 18px}
+  .modal-foot{padding:12px 18px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px}
+  .kv-grid{display:grid;grid-template-columns:130px 1fr;gap:6px 12px;font-size:13px}
+  .kv-key{color:var(--text-2);font-weight:600}
+  .kv-val{word-break:break-word}
+  .notice{
+    background:var(--amber-soft);border:1px solid #fde68a;color:#92400e;
+    border-radius:8px;padding:8px 11px;font-size:12px;margin-bottom:12px;
+  }
+  .field{margin-bottom:12px}
+  .field label{display:block;font-size:12px;font-weight:700;color:var(--text-2);margin-bottom:5px}
+  .field input{
+    width:100%;border:1px solid var(--border-strong);border-radius:8px;padding:8px 10px;outline:none;
+  }
+  .field input:focus{border-color:var(--primary)}
+
+  /* Toast */
+  #toast{
+    position:fixed;right:24px;bottom:24px;z-index:100;display:flex;flex-direction:column;gap:8px;
+  }
+  .toast{
+    background:#0f172a;color:#fff;padding:10px 14px;border-radius:9px;font-size:13px;
+    box-shadow:0 10px 30px rgba(15,23,42,.3);animation:slideIn .2s ease;
+    max-width:360px;
+  }
+  .toast-error{background:#991b1b}
+  .toast-ok{background:#166534}
+  @keyframes slideIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+  .footer-note{text-align:center;color:var(--text-3);font-size:12px;margin-top:24px}
+
+  @media (max-width:1100px){
+    .kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .grid-2{grid-template-columns:1fr}
+  }
+  @media (max-width:680px){
+    .topbar{padding:10px 14px}
+    .dashboard{padding:14px}
+    .kpi-grid{grid-template-columns:1fr}
+    .banner{margin:12px 14px 0}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark">NB</div>
+    <div>
+      <div class="brand-title">NetBuddy 网络运营驾驶舱</div>
+      <div class="brand-sub">AI Coding 赋能智能体开发实战 · 竞赛考评教学原型</div>
+    </div>
+    <span class="tag">虚构教学数据</span>
+  </div>
+  <div class="filters">
+    <label class="filter-field">竞赛
+      <select id="competitionSelect" title="竞赛">
+        <option value="COMP-NET-2026">2026年网络质量提升竞赛</option>
+      </select>
+    </label>
+    <label class="filter-field">考评周期
+      <select id="periodSelect" title="考评周期"></select>
+    </label>
+    <label class="filter-field">考评指标
+      <select id="metricSelect" title="考评指标"></select>
+    </label>
+    <button class="btn btn-ghost-dark btn-sm" id="refreshBtn" title="重新加载当前周期数据">刷新</button>
+    <button class="btn btn-ghost-dark btn-sm" id="seedBtn" title="初始化元数据与256条标准数据">初始化数据</button>
+    <button class="btn btn-ghost-dark btn-sm" id="settingsBtn" title="配置后端接口地址">服务设置</button>
+  </div>
+</header>
+
+<div id="statusBanner" class="banner hidden"></div>
+
+<main class="dashboard">
+  <!-- 综合指标卡片 -->
+  <section class="kpi-grid" id="kpiGrid" aria-label="综合指标概览"></section>
+
+  <!-- 排名 + 红灯 -->
+  <div class="grid-2">
+    <section class="card" id="rankingCard">
+      <div class="card-head">
+        <div class="card-title"><span class="dot"></span>地市指标排名<span class="card-sub" id="rankingSub"></span></div>
+        <div class="toolbar"><span class="badge badge-blue" id="rankingDirBadge"></span></div>
+      </div>
+      <div class="card-body" id="rankingBody"></div>
+    </section>
+    <section class="card" id="redLightCard">
+      <div class="card-head">
+        <div class="card-title"><span class="dot" style="background:var(--red)"></span>红灯指标列表<span class="card-sub" id="redLightSub"></span></div>
+        <div class="toolbar"><span class="badge badge-red" id="redCountBadge">0 项</span></div>
+      </div>
+      <div class="card-body" id="redLightBody"></div>
+    </section>
+  </div>
+
+  <!-- 指标汇总 -->
+  <section class="card" id="summaryCard">
+    <div class="card-head">
+      <div class="card-title"><span class="dot" style="background:var(--green)"></span>指标达标汇总<span class="card-sub">点击指标行可切换上方排名视图</span></div>
+      <div class="toolbar"><span class="badge badge-gray" id="summarySub"></span></div>
+    </div>
+    <div class="card-body" id="summaryBody"></div>
+  </section>
+
+  <!-- 趋势 + 报告 -->
+  <div class="grid-2">
+    <section class="card" id="trendCard">
+      <div class="card-head">
+        <div class="card-title"><span class="dot" style="background:var(--amber)"></span>周期趋势与历史对比<span class="card-sub">P2026-09 ~ P2026-12</span></div>
+        <div class="toolbar"><button class="btn btn-sm" id="trendRefreshBtn">重新计算</button></div>
+      </div>
+      <div class="card-body" id="trendBody"></div>
+    </section>
+    <section class="card" id="reportCard">
+      <div class="card-head">
+        <div class="card-title"><span class="dot" style="background:#7c3aed"></span>周期考评报告</div>
+        <div class="toolbar"><button class="btn btn-primary btn-sm" id="reportBtn">生成报告</button></div>
+      </div>
+      <div class="card-body" id="reportBody"></div>
+    </section>
+  </div>
+
+  <!-- 智能问数 -->
+  <section class="card" id="agentCard">
+    <div class="card-head">
+      <div class="card-title"><span class="dot" style="background:#0891b2"></span>智能问数（NetBuddy Agent）<span class="card-sub">自然语言提问，展示结论与执行步骤</span></div>
+      <div class="toolbar"><span class="badge badge-gray" id="agentTaskBadge">就绪</span></div>
+    </div>
+    <div class="card-body">
+      <div class="agent-intro">回答由确定性指标引擎与业务工具生成，关键数值均来自数据库计算，可追溯执行步骤。</div>
+      <div class="quick-questions" id="quickQuestions"></div>
+      <form class="chat-form" id="chatForm">
+        <input id="chatInput" type="text" placeholder="例如：查询P2026-12各地市网络覆盖率排名" autocomplete="off">
+        <button class="btn btn-primary" id="chatSubmit" type="submit">提问</button>
+      </form>
+      <div id="chatResult"></div>
+    </div>
+  </section>
+
+  <!-- 工单列表 -->
+  <section class="card" id="workOrderCard">
+    <div class="card-head">
+      <div class="card-title"><span class="dot" style="background:var(--red)"></span>整改工单与人工确认<span class="card-sub">草稿须经人工确认后方可派发</span></div>
+      <div class="toolbar"><button class="btn btn-sm" id="workOrderRefreshBtn">刷新工单</button></div>
+    </div>
+    <div class="card-body" id="workOrderBody"></div>
+  </section>
+
+  <div class="footer-note">NetBuddy 教学原型 · 全部数据为虚构教学数据，不含真实生产信息与账号密钥</div>
+</main>
+
+<!-- 草稿弹窗 -->
+<div id="draftModal" class="modal-mask hidden" role="dialog" aria-modal="true" aria-labelledby="draftModalTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title" id="draftModalTitle">工单草稿（待人工确认）</div>
+      <button class="btn btn-sm" id="draftCloseBtn">关闭</button>
+    </div>
+    <div class="modal-body" id="draftModalBody"></div>
+    <div class="modal-foot">
+      <button class="btn btn-primary" id="draftConfirmCloseBtn">我已复核</button>
+    </div>
+  </div>
+</div>
+
+<!-- 服务设置弹窗 -->
+<div id="settingsModal" class="modal-mask hidden" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title" id="settingsModalTitle">服务接口设置</div>
+      <button class="btn btn-sm" id="settingsCloseBtn">关闭</button>
+    </div>
+    <div class="modal-body">
+      <div class="notice">本地直接双击打开 index.html 时，默认请求 http://127.0.0.1:8000；经 FastAPI 静态托管时留空即使用同源地址。</div>
+      <div class="field">
+        <label for="apiBaseInput">后端 API 基础地址（留空表示同源）</label>
+        <input id="apiBaseInput" type="text" placeholder="例如：http://127.0.0.1:8000">
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" id="settingsCancelBtn">取消</button>
+      <button class="btn btn-primary" id="settingsSaveBtn">保存并重新加载</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" aria-live="polite"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- 元数据兜底（与指标字典 RULE-V1.0 一致） ---------- */
+  const PERIODS = [
+    {id:"P2026-09", name:"2026年9月"},
+    {id:"P2026-10", name:"2026年10月"},
+    {id:"P2026-11", name:"2026年11月"},
+    {id:"P2026-12", name:"2026年12月"}
+  ];
+  const CURRENT_PERIOD = "P2026-12";
+  const METRICS = {
+    M001:{name:"网络覆盖率",unit:"%",direction:"正向",challenge:98.5,red:96.5},
+    M002:{name:"5G驻留比",unit:"%",direction:"正向",challenge:85,red:75},
+    M003:{name:"用户感知速率",unit:"Mbps",direction:"正向",challenge:250,red:180},
+    M004:{name:"网络掉线率",unit:"%",direction:"逆向",challenge:0.35,red:0.6},
+    M005:{name:"网络拥塞率",unit:"%",direction:"逆向",challenge:2,red:4},
+    M006:{name:"故障平均修复时长",unit:"分钟",direction:"逆向",challenge:45,red:75},
+    M007:{name:"投诉率",unit:"次/万户",direction:"逆向",challenge:1.2,red:2.5},
+    M008:{name:"业务可用率",unit:"%",direction:"正向",challenge:99.95,red:99.8}
+  };
+  const CITY_NAMES = {};
+  "ABCDEFGH".split("").forEach((c,i)=>{CITY_NAMES["C"+String(i+1).padStart(3,"0")] = c+"市";});
+
+  /* ---------- 接口地址与请求工具 ---------- */
+  const qs = new URLSearchParams(location.search);
+  function detectBase(){
+    if(qs.has("api")) return qs.get("api").replace(/\/+$/,"");
+    const saved = localStorage.getItem("netbuddy_api_base");
+    if(saved !== null) return saved.replace(/\/+$/,"");
+    return location.protocol === "file:" ? "http://127.0.0.1:8000" : "";
+  }
+  let API_BASE = detectBase();
+
+  function apiUrl(path){ return API_BASE + path; }
+
+  async function request(path, options){
+    let resp;
+    try{
+      resp = await fetch(apiUrl(path), Object.assign({
+        headers:{"Content-Type":"application/json"}
+      }, options || {}));
+    }catch(err){
+      throw new Error("无法连接后端服务（" + (API_BASE || "同源地址") + "），请确认 FastAPI 服务已启动。");
+    }
+    if(!resp.ok){
+      let msg = "HTTP " + resp.status;
+      try{
+        const body = await resp.json();
+        if(body && (body.detail || body.message)) msg = body.detail || body.message;
+      }catch(_){}
+      throw new Error("请求失败：" + msg);
+    }
+    let payload;
+    try{ payload = await resp.json(); }
+    catch(_){ throw new Error("后端返回了非 JSON 响应"); }
+    if(payload && payload.success === false){
+      throw new Error(payload.message || payload.error || "后端返回失败");
+    }
+    return payload || {};
+  }
+  const get = p => request(p, {method:"GET"});
+  const post = (p, body) => request(p, {method:"POST", body:JSON.stringify(body || {})});
+
+  /* ---------- 通用工具 ---------- */
+  const $ = id => document.getElementById(id);
+  function esc(v){
+    if(v === null || v === undefined) return "";
+    return String(v).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+  }
+  function fmtNum(v, digits){
+    if(v === null || v === undefined || v === "") return "—";
+    const n = Number(v);
+    if(!Number.isFinite(n)) return esc(v);
+    return digits === undefined ? String(n) : n.toFixed(digits);
+  }
+  function metricMeta(id){ return METRICS[id] || {name:id,unit:"",direction:"正向",challenge:null,red:null}; }
+  function cityName(id, fallback){ return CITY_NAMES[id] || fallback || id || "—"; }
+  function metricName(id, fallback){ return METRICS[id] ? METRICS[id].name : (fallback || id || "—"); }
+  function statusBadge(item){
+    if(item.is_red) return '<span class="badge badge-red">红灯</span>';
+    if(item.is_met) return '<span class="badge badge-green">达标</span>';
+    return '<span class="badge badge-amber">未达标</span>';
+  }
+  function toast(msg, type){
+    const el = document.createElement("div");
+    el.className = "toast" + (type ? " toast-" + type : "");
+    el.textContent = msg;
+    $("toast").appendChild(el);
+    setTimeout(()=>{ el.remove(); }, 3600);
+  }
+  function renderState(el, state, title, desc, retry){
+    if(state === "loading"){
+      el.innerHTML = '<div class="state"><div class="spinner"></div><div class="state-title">正在加载数据…</div><div class="state-desc">' + esc(desc || "") + '</div></div>';
+    }else if(state === "empty"){
+      el.innerHTML = '<div class="state"><div class="state-icon">—</div><div class="state-title">' + esc(title || "暂无数据") + '</div><div class="state-desc">' + esc(desc || "请检查是否已初始化数据或切换考评周期") + '</div>' +
+        (retry ? '<button class="btn btn-sm" data-retry="1">重试</button>' : "") + '</div>';
+      bindRetry(el, retry);
+    }else if(state === "error"){
+      el.innerHTML = '<div class="state"><div class="state-icon">!</div><div class="state-title">' + esc(title || "加载失败") + '</div><div class="state-desc">' + esc(desc || "") + '</div>' +
+        (retry ? '<button class="btn btn-sm btn-danger" data-retry="1">重新加载</button>' : "") + '</div>';
+      bindRetry(el, retry);
+    }
+  }
+  function bindRetry(el, retry){
+    if(!retry) return;
+    const b = el.querySelector("[data-retry]");
+    if(b) b.addEventListener("click", retry);
+  }
+  function showBanner(type, text, actionLabel, action){
+    const b = $("statusBanner");
+    b.className = "banner banner-" + type;
+    b.innerHTML = '<div>' + esc(text) + '</div>' + (actionLabel ? '<button class="btn btn-sm" id="bannerAction">' + esc(actionLabel) + '</button>' : '');
+    if(actionLabel && action) $("bannerAction").addEventListener("click", action);
+  }
+  function hideBanner(){ $("statusBanner").className = "banner hidden"; }
+
+  /* ---------- 全局状态 ---------- */
+  const state = {
+    period: CURRENT_PERIOD,
+    metric: "M001",
+    ranking: null,
+    redLight: null,
+    summary: null,
+    workOrders: null,
+    trend: null,
+    report: null,
+    chat: null
+  };
+
+  /* ---------- 初始化下拉框 ---------- */
+  function initFilters(){
+    $("periodSelect").innerHTML = PERIODS.map(p =>
+      '<option value="' + p.id + '"' + (p.id === state.period ? " selected" : "") + '>' + esc(p.name) + '（' + p.id + '）</option>'
+    ).join("");
+    $("metricSelect").innerHTML = Object.keys(METRICS).map(id =>
+      '<option value="' + id + '"' + (id === state.metric ? " selected" : "") + '>' + esc(id + " · " + METRICS[id].name) + '</option>'
+    ).join("");
+    $("periodSelect").addEventListener("change", e => { state.period = e.target.value; state.report = null; loadPeriodData(); });
+    $("metricSelect").addEventListener("change", e => { state.metric = e.target.value; loadRanking(); });
+    $("refreshBtn").addEventListener("click", loadAll);
+    $("seedBtn").addEventListener("click", seedData);
+    $("settingsBtn").addEventListener("click", openSettings);
+    $("trendRefreshBtn").addEventListener("click", loadTrend);
+    $("reportBtn").addEventListener("click", generateReport);
+    $("workOrderRefreshBtn").addEventListener("click", loadWorkOrders);
+    $("chatForm").addEventListener("submit", askAgent);
+    $("quickQuestions").innerHTML = [
+      "查询" + CURRENT_PERIOD + "各地市网络覆盖率排名",
+      CURRENT_PERIOD + "有哪些红灯指标？",
+      "分析" + CURRENT_PERIOD + "网络掉线率环比趋势",
+      "汇总" + CURRENT_PERIOD + "各指标达标情况"
+    ].map(q => '<button type="button" class="chip">' + esc(q) + '</button>').join("");
+    $("quickQuestions").addEventListener("click", e => {
+      const chip = e.target.closest(".chip");
+      if(!chip) return;
+      $("chatInput").value = chip.textContent;
+      askAgent(e);
+    });
+  }
+
+  /* ---------- 健康检查与数据初始化 ---------- */
+  async function checkHealth(){
+    try{
+      const r = await get("/health");
+      if(r && r.status === "ok"){
+        showBanner("info", "后端服务已连接：" + (r.service || "netbuddy-backend") + "。当前展示周期 " + state.period + "，全部为虚构教学数据。");
+        return true;
+      }
+      showBanner("error", "后端健康检查返回异常状态，请检查服务日志。");
+      return false;
+    }catch(err){
+      showBanner("error", err.message + " 可在「服务设置」中调整接口地址，或执行「初始化数据」。", "打开设置", openSettings);
+      return false;
+    }
+  }
+  async function seedData(){
+    const btn = $("seedBtn");
+    btn.disabled = true;
+    btn.textContent = "初始化中…";
+    try{
+      const r = await post("/api/data/seed", {});
+      toast("数据初始化完成", "ok");
+      showBanner("ok", "已初始化元数据与 256 条标准数据，正在刷新驾驶舱…");
+      await checkHealth();
+      await loadAll();
+    }catch(err){
+      toast("初始化失败：" + err.message, "error");
+      showBanner("error", "初始化数据失败：" + err.message, "重试", seedData);
+    }finally{
+      btn.disabled = false;
+      btn.textContent = "初始化数据";
+    }
+  }
+
+  /* ---------- KPI 综合卡片 ---------- */
+  function renderKPI(){
+    const summary = state.summary && state.summary.items ? state.summary.items : [];
+    const red = state.redLight && state.redLight.items ? state.redLight.items : [];
+    const ranking = state.ranking && state.ranking.ranking ? state.ranking.ranking : [];
+    const cityCount = summary.length ? summary[0].city_count : 8;
+    const totalMet = summary.reduce((s,x)=>s+(Number(x.met_city_count)||0),0);
+    const totalSlots = summary.reduce((s,x)=>s+(Number(x.city_count)||0),0);
+    const overallMetRate = totalSlots ? (totalMet/totalSlots*100).toFixed(1) : "—";
+    const avgMetRate = summary.length ? (summary.reduce((s,x)=>s+(Number(x.met_rate_pct)||0),0)/summary.length).toFixed(1) : "—";
+    const top = ranking.find(x => x.rank === 1) || ranking[0];
+    const m = metricMeta(state.metric);
+
+    const cards = [
+      {cls:"", label:"本期综合达标率", value:overallMetRate, unit:"%", hint:totalSlots ? ("达标 " + totalMet + " / " + totalSlots + " 项（8地市×8指标）") : "等待数据加载或初始化"},
+      {cls:"kpi-green", label:"平均指标达标率", value:avgMetRate, unit:"%", hint:"共 " + summary.length + " 类考评指标"},
+      {cls:"kpi-red", label:"红灯指标数量", value:red.length, unit:"项", hint:"实际值触发红灯阈值，需重点关注"},
+      {cls:"kpi-amber", label:"当前指标冠军", value:top ? cityName(top.city_id, top.city_name) : "—", unit:"", hint:m.name + (top ? " · " + fmtNum(top.actual_value) + m.unit : " · " + m.direction + "指标")}
+    ];
+    $("kpiGrid").innerHTML = cards.map(c =>
+      '<div class="kpi ' + c.cls + '"><div class="kpi-label">' + esc(c.label) + '</div>' +
+      '<div class="kpi-value">' + esc(c.value) + (c.unit ? '<small>' + esc(c.unit) + '</small>' : '') + '</div>' +
+      '<div class="kpi-hint">' + esc(c.hint) + '</div></div>'
+    ).join("");
+  }
+
+  /* ---------- 排名表 + SVG 柱状图 ---------- */
+  function renderRankingBarChart(items, meta){
+    if(!items.length) return "";
+    const rowH = 30, padTop = 22, padLeft = 62, padRight = 118, width = 640;
+    const barArea = width - padLeft - padRight;
+    const maxPct = 130;
+    const height = padTop + items.length * rowH + 12;
+    const challengePct = meta.challenge && meta.red ? (meta.direction === "正向" ? meta.red / meta.challenge * 100 : meta.challenge / meta.red * 100) : null;
+    const challengeX = padLeft + Math.min(100, maxPct) / maxPct * barArea;
+    const redX = challengePct === null ? null : padLeft + Math.max(0, Math.min(challengePct, maxPct)) / maxPct * barArea;
+
+    let svg = '<svg viewBox="0 0 ' + width + ' ' + height + '" role="img" aria-label="各地市达标率柱状图">';
+    // 背景参考线
+    svg += '<line x1="' + challengeX + '" y1="' + (padTop - 6) + '" x2="' + challengeX + '" y2="' + (height - 8) + '" stroke="#94a3b8" stroke-dasharray="4 3" stroke-width="1"/>';
+    svg += '<text x="' + challengeX + '" y="' + (padTop - 10) + '" text-anchor="middle" font-size="10" fill="#64748b">挑战值 100%</text>';
+    if(redX !== null && Math.abs(redX - challengeX) > 6){
+      svg += '<line x1="' + redX + '" y1="' + (padTop - 6) + '" x2="' + redX + '" y2="' + (height - 8) + '" stroke="#ef4444" stroke-dasharray="3 3" stroke-width="1"/>';
+      svg += '<text x="' + redX + '" y="' + (padTop - 10) + '" text-anchor="middle" font-size="10" fill="#dc2626">红灯线</text>';
+    }
+    items.forEach((it, i) => {
+      const y = padTop + i * rowH;
+      const pct = Number(it.attainment_rate_pct) || 0;
+      const bw = Math.max(2, Math.min(pct, maxPct) / maxPct * barArea);
+      const fill = it.is_red ? "#ef4444" : (it.is_met ? "#22c55e" : "#f59e0b");
+      const label = cityName(it.city_id, it.city_name);
+      svg += '<text x="' + (padLeft - 8) + '" y="' + (y + 15) + '" text-anchor="end" font-size="11" fill="#334155">' + esc(label) + '</text>';
+      svg += '<rect x="' + padLeft + '" y="' + (y + 4) + '" width="' + barArea + '" height="16" rx="4" fill="#f1f5f9"/>';
+      svg += '<rect x="' + padLeft + '" y="' + (y + 4) + '" width="' + bw.toFixed(1) + '" height="16" rx="4" fill="' + fill + '"/>';
+      svg += '<text x="' + (padLeft + barArea + 8) + '" y="' + (y + 16) + '" font-size="11" fill="#0f172a">' + esc(fmtNum(it.actual_value) + meta.unit) + ' · ' + esc(fmtNum(pct, 1)) + '%</text>';
+    });
+    svg += "</svg>";
+    return '<div class="chart-wrap">' + svg +
+      '<div class="chart-legend">' +
+      '<span class="legend-item"><i class="legend-swatch" style="background:#22c55e"></i>达标</span>' +
+      '<span class="legend-item"><i class="legend-swatch" style="background:#f59e0b"></i>未达标</span>' +
+      '<span class="legend-item"><i class="legend-swatch" style="background:#ef4444"></i>红灯</span>' +
+      '<span class="legend-item">达标率：' + esc(meta.direction === "正向" ? "实际值/挑战值×100%" : "挑战值/实际值×100%") + '</span>' +
+      '</div></div>';
+  }
+
+  async function loadRanking(){
+    const body = $("rankingBody");
+    const meta = metricMeta(state.metric);
+    $("rankingSub").textContent = state.period + " · " + meta.name + "（" + meta.id + "）";
+    $("rankingDirBadge").textContent = meta.direction + " · 挑战值 " + fmtNum(meta.challenge) + meta.unit + " · 红灯阈值 " + fmtNum(meta.red) + meta.unit;
+    renderState(body, "loading", "", "正在计算 " + meta.name + " 地市排名");
+    try{
+      const res = await post("/api/metrics/ranking", {period_id:state.period, metric_id:state.metric});
+      const items = (res && res.data && (res.data.ranking || res.data.items)) || [];
+      state.ranking = res && res.data ? res.data : null;
+      if(!items.length){
+        renderState(body, "empty", "该周期暂无排名数据", "可先点击右上角「初始化数据」加载标准数据包");
+        renderKPI();
+        return;
+      }
+      const rows = items.map(it => {
+        const isTop = Number(it.rank) === 1;
+        return '<tr>' +
+          '<td class="num"><span class="badge ' + (isTop ? "badge-blue" : "badge-gray") + '">' + esc(it.rank) + '</span></td>' +
+          '<td class="cell-strong">' + esc(cityName(it.city_id, it.city_name)) + '</td>' +
+          '<td class="num cell-strong">' + esc(fmtNum(it.actual_value)) + '</td>' +
+          '<td class="num">' + esc(fmtNum(it.attainment_rate_pct, 2)) + '%</td>' +
+          '<td class="num">' + esc(fmtNum(meta.challenge)) + '</td>' +
+          '<td>' + statusBadge(it) + '</td>' +
+          '</tr>';
+      }).join("");
+      body.innerHTML = renderRankingBarChart(items, meta) +
+        '<div class="table-wrap"><table><thead><tr>' +
+        '<th class="num">排名</th><th>地市</th><th class="num">实测值（' + esc(meta.unit) + '）</th>' +
+        '<th class="num">达标率</th><th class="num">挑战值</th><th>状态</th>' +
+        '</tr></thead><tbody>' + rows + '</tbody></table></div>';
+    }catch(err){
+      renderState(body, "error", "排名加载失败", err.message, loadRanking);
+    }
+    renderKPI();
+  }
+
+  /* ---------- 红灯指标列表 ---------- */
+  async function loadRedLight(){
+    const body = $("redLightBody");
+    $("redLightSub").textContent = state.period;
+    renderState(body, "loading", "", "正在扫描全部指标红灯");
+    try{
+      const res = await get("/api/metrics/red-light?period_id=" + encodeURIComponent(state.period));
+      const data = (res && res.data) || {};
+      const items = data.items || [];
+      state.redLight = data;
+      $("redCountBadge").textContent = (data.red_count !== undefined ? data.red_count : items.length) + " 项";
+      if(!items.length){
+        renderState(body, "empty", "本期无红灯指标", "所有地市指标均未触发红灯阈值");
+        renderKPI();
+        return;
+      }
+      const rows = items.map(it => {
+        const meta = metricMeta(it.metric_id);
+        return '<tr>' +
+          '<td class="cell-strong">' + esc(cityName(it.city_id, it.city_name)) + '</td>' +
+          '<td>' + esc(metricName(it.metric_id, it.metric_name)) + ' <span class="cell-muted">' + esc(it.metric_id) + '</span></td>' +
+          '<td class="num cell-strong" style="color:var(--red)">' + esc(fmtNum(it.actual_value)) + esc(meta.unit) + '</td>' +
+          '<td class="num">' + esc(fmtNum(it.red_threshold !== undefined ? it.red_threshold : meta.red)) + esc(meta.unit) + '</td>' +
+          '<td><span class="badge badge-red">' + esc(meta.direction) + '</span></td>' +
+          '<td><button class="btn btn-sm btn-danger" data-draft="' + esc(it.period_id || state.period) + '|' + esc(it.city_id) + '|' + esc(it.metric_id) + '">建单草稿</button></td>' +
+          '</tr>';
+      }).join("");
+      body.innerHTML = '<div class="table-wrap"><table><thead><tr>' +
+        '<th>地市</th><th>红灯指标</th><th class="num">实测值</th><th class="num">红灯阈值</th><th>方向</th><th>操作</th>' +
+        '</tr></thead><tbody>' + rows + '</tbody></table></div>';
+      body.querySelectorAll("[data-draft]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const p = btn.getAttribute("data-draft").split("|");
+          createDraft({period_id:p[0], city_id:p[1], metric_id:p[2]});
+        });
+      });
+    }catch(err){
+      renderState(body, "error", "红灯列表加载失败", err.message, loadRedLight);
+    }
+    renderKPI();
+  }
+
+  /* ---------- 指标汇总 ---------- */
+  async function loadSummary(){
+    const body = $("summaryBody");
+    $("summarySub").textContent = state.period;
+    renderState(body, "loading", "", "正在汇总各指标达标情况");
+    try{
+      const res = await get("/api/metrics/summary?period_id=" + encodeURIComponent(state.period));
+      const data = (res && res.data) || {};
+      const items = data.items || [];
+      state.summary = data;
+      if(!items.length){
+        renderState(body, "empty", "暂无指标汇总数据", "请先初始化标准数据包");
+        renderKPI();
+        return;
+      }
+      const rows = items.map(it => {
+        const meta = metricMeta(it.metric_id);
+        const rate = Number(it.met_rate_pct) || 0;
+        const pCls = rate >= 75 ? "green" : (rate >= 50 ? "" : (rate >= 25 ? "amber" : "red"));
+        const active = it.metric_id === state.metric;
+        return '<tr data-metric="' + esc(it.metric_id) + '" style="cursor:pointer;' + (active ? 'background:var(--primary-soft)' : '') + '">' +
+          '<td class="cell-strong">' + esc(it.metric_id) + '</td>' +
+          '<td class="cell-strong">' + esc(metricName(it.metric_id, it.metric_name)) + ' <span class="badge badge-gray">' + esc(meta.direction) + '</span></td>' +
+          '<td class="num">' + esc(it.city_count) + '</td>' +
+          '<td class="num" style="color:var(--green);font-weight:700">' + esc(it.met_city_count) + '</td>' +
+          '<td class="num" style="color:var(--red);font-weight:700">' + esc(it.red_city_count) + '</td>' +
+          '<td><div class="progress-row"><div class="progress ' + pCls + '"><span style="width:' + Math.min(100, rate) + '%"></span></div><span class="num" style="min-width:52px;text-align:right">' + esc(fmtNum(rate, 1)) + '%</span></div></td>' +
+          '</tr>';
+      }).join("");
+      body.innerHTML = '<div class="table-wrap"><table><thead><tr>' +
+        '<th>编码</th><th>指标名称</th><th class="num">参评地市</th><th class="num">达标地市</th><th class="num">红灯地市</th><th>达标率</th>' +
+        '</tr></thead><tbody>' + rows + '</tbody></table></div>';
+      body.querySelectorAll("[data-metric]").forEach(tr => {
+        tr.addEventListener("click", () => {
+          const id = tr.getAttribute("data-metric");
+          state.metric = id;
+          $("metricSelect").value = id;
+          loadRanking();
+          loadSummary();
+        });
+      });
+    }catch(err){
+      renderState(body, "error", "指标汇总加载失败", err.message, loadSummary);
+    }
+    renderKPI();
+  }
+
+  /* ---------- 周期趋势 ---------- */
+  function renderTrendChart(rows){
+    const width = 560, height = 186, padL = 42, padR = 20, padT = 22, padB = 34;
+    const plotW = width - padL - padR, plotH = height - padT - padB;
+    const pts = rows.map((r,i) => ({
+      x: padL + (rows.length === 1 ? plotW/2 : i * plotW / (rows.length - 1)),
+      y: padT + plotH - (Math.max(0, Math.min(100, r.avgRate)) / 100) * plotH,
+      r:r
+    }));
+    let svg = '<svg viewBox="0 0 ' + width + ' ' + height + '" role="img" aria-label="各周期平均指标达标率趋势">';
+    [0,25,50,75,100].forEach(v => {
+      const y = padT + plotH - v/100*plotH;
+      svg += '<line x1="' + padL + '" y1="' + y + '" x2="' + (width-padR) + '" y2="' + y + '" stroke="#e2e8f0" stroke-width="1"/>';
+      svg += '<text x="' + (padL-6) + '" y="' + (y+4) + '" text-anchor="end" font-size="10" fill="#94a3b8">' + v + '%</text>';
+    });
+    if(pts.length > 1){
+      svg += '<polyline points="' + pts.map(p => p.x.toFixed(1)+","+p.y.toFixed(1)).join(" ") + '" fill="none" stroke="#1d4ed8" stroke-width="2.5" stroke-linejoin="round"/>';
+    }
+    pts.forEach(p => {
+      svg += '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="4" fill="#fff" stroke="#1d4ed8" stroke-width="2.5"/>';
+      svg += '<text x="' + p.x.toFixed(1) + '" y="' + (p.y - 9).toFixed(1) + '" text-anchor="middle" font-size="11" font-weight="700" fill="#1d4ed8">' + esc(fmtNum(p.r.avgRate,1)) + '%</text>';
+      svg += '<text x="' + p.x.toFixed(1) + '" y="' + (height-12) + '" text-anchor="middle" font-size="11" fill="#475569">' + esc(p.r.period_id) + '</text>';
+      svg += '<text x="' + p.x.toFixed(1) + '" y="' + (height-1) + '" text-anchor="middle" font-size="10" fill="#dc2626">红灯 ' + p.r.redTotal + '</text>';
+    });
+    svg += "</svg>";
+    return '<div class="chart-wrap">' + svg + '</div>';
+  }
+  async function loadTrend(){
+    const body = $("trendBody");
+    renderState(body, "loading", "", "正在汇总各周期达标率与红灯变化");
+    try{
+      const results = await Promise.all(PERIODS.map(p =>
+        get("/api/metrics/summary?period_id=" + encodeURIComponent(p.id)).catch(() => null)
+      ));
+      const rows = PERIODS.map((p,i) => {
+        const d = results[i] && results[i].data;
+        const items = (d && d.items) || [];
+        const avgRate = items.length ? items.reduce((s,x)=>s+(Number(x.met_rate_pct)||0),0)/items.length : 0;
+        const redTotal = items.reduce((s,x)=>s+(Number(x.red_city_count)||0),0);
+        const metTotal = items.reduce((s,x)=>s+(Number(x.met_city_count)||0),0);
+        return {period_id:p.id, period_name:p.name, avgRate, redTotal, metTotal, count:items.length};
+      });
+      state.trend = rows;
+      const valid = rows.filter(r => r.count > 0);
+      if(!valid.length){
+        renderState(body, "empty", "暂无历史周期数据", "请先点击「初始化数据」导入 256 条标准数据", loadTrend);
+        return;
+      }
+      const tableRows = rows.map(r =>
+        '<tr' + (r.period_id === state.period ? ' style="background:var(--primary-soft)"' : '') + '>' +
+        '<td class="cell-strong">' + esc(r.period_id) + '</td>' +
+        '<td>' + esc(r.period_name) + '</td>' +
+        '<td class="num">' + (r.count ? esc(fmtNum(r.avgRate,1)) + '%' : '—') + '</td>' +
+        '<td class="num">' + (r.count ? esc(r.metTotal) : '—') + '</td>' +
+        '<td class="num" style="color:var(--red);font-weight:700">' + (r.count ? esc(r.redTotal) : '—') + '</td>' +
+        '</tr>'
+      ).join("");
+      body.innerHTML = renderTrendChart(rows) +
+        '<div class="table-wrap"><table><thead><tr>' +
+        '<th>周期</th><th>名称</th><th class="num">平均达标率</th><th class="num">达标项数</th><th class="num">红灯项数</th>' +
+        '</tr></thead><tbody>' + tableRows + '</tbody></table></div>';
+    }catch(err){
+      renderState(body, "error", "趋势加载失败", err.message, loadTrend);
+    }
+  }
+
+  /* ---------- 报告 ---------- */
+  function renderMarkdown(md){
+    const lines = String(md || "").replace(/\r\n/g,"\n").split("\n");
+    let html = "", inList = false, inTable = false;
+    const inline = s => esc(s)
+      .replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>")
+      .replace(/`([^`]+)`/g,"<code>$1</code>");
+    const closeList = () => { if(inList){ html += "</ul>"; inList = false; } };
+    const closeTable = () => { if(inTable){ html += "</tbody></table>"; inTable = false; } };
+    for(const raw of lines){
+      const line = raw.trim();
+      if(!line){ closeList(); closeTable(); continue; }
+      if(/^---+$/.test(line)){ closeList(); closeTable(); html += "<hr>"; continue; }
+      const h = line.match(/^(#{1,3})\s+(.*)$/);
+      if(h){ closeList(); closeTable(); html += "<h" + h[1].length + ">" + inline(h[2]) + "</h" + h[1].length + ">"; continue; }
+      if(/^\|.*\|$/.test(line)){
+        closeList();
+        const cells = line.slice(1,-1).split("|").map(x=>x.trim());
+        if(cells.every(c => /^:?-{2,}:?$/.test(c))) continue;
+        if(!inTable){ html += "<table><tbody>"; inTable = true; }
+        html += "<tr>" + cells.map(c => "<td>" + inline(c) + "</td>").join("") + "</tr>";
+        continue;
+      }
+      closeTable();
+      const li = line.match(/^[-*+]\s+(.*)$/);
+      if(li){
+        if(!inList){ html += "<ul>"; inList = true; }
+        html += "<li>" + inline(li[1]) + "</li>";
+        continue;
+      }
+      closeList();
+      html += "<p>" + inline(line) + "</p>";
+    }
+    closeList(); closeTable();
+    return html || "<p>报告内容为空</p>";
+  }
+  async function generateReport(){
+    const body = $("reportBody");
+    const btn = $("reportBtn");
+    btn.disabled = true; btn.textContent = "生成中…";
+    renderState(body, "loading", "", "正在生成 " + state.period + " 周期考评报告");
+    try{
+      const res = await post("/api/report/generate", {period_id:state.period});
+      const data = (res && res.data) || {};
+      state.report = data;
+      const md = data.markdown || "";
+      if(!md){
+        renderState(body, "empty", "报告内容为空", "请确认该周期已导入数据", generateReport);
+        return;
+      }
+      body.innerHTML = '<div class="notice">报告已生成' + (data.file ? '，后端文件：' + esc(data.file) : '') + '（教学模拟数据）</div>' +
+        '<div class="markdown">' + renderMarkdown(md) + '</div>';
+    }catch(err){
+      renderState(body, "error", "报告生成失败", err.message, generateReport);
+    }finally{
+      btn.disabled = false; btn.textContent = "生成报告";
+    }
+  }
+
+  /* ---------- 智能问数 ---------- */
+  function renderGenericTable(arr){
+    if(!arr.length) return '<div class="cell-muted">无明细行</div>';
+    const keys = Object.keys(arr[0]).slice(0, 8);
+    const labelMap = {
+      city_id:"地市编码",city_name:"地市",metric_id:"指标编码",metric_name:"指标",
+      period_id:"周期",actual_value:"实测值",attainment_rate_pct:"达标率(%)",
+      is_met:"达标",is_red:"红灯",rank:"排名",red_threshold:"红灯阈值",
+      current_period:"本期",previous_period:"上期",current_value:"本期值",
+      previous_value:"上期值",delta:"变化量",delta_pct:"环比(%)",
+      met_city_count:"达标地市",red_city_count:"红灯地市",met_rate_pct:"达标率(%)"
+    };
+    const rowHtml = arr.slice(0, 20).map(row => "<tr>" + keys.map(k => {
+      let v = row[k];
+      if(typeof v === "boolean") v = v ? "是" : "否";
+      else if(v === null || v === undefined) v = "—";
+      return "<td>" + esc(v) + "</td>";
+    }).join("") + "</tr>").join("");
+    return '<div class="table-wrap"><table><thead><tr>' +
+      keys.map(k => '<th>' + esc(labelMap[k] || k) + '</th>').join("") +
+      '</tr></thead><tbody>' + rowHtml + '</tbody></table></div>' +
+      (arr.length > 20 ? '<div class="cell-muted" style="margin-top:6px">仅展示前 20 行，共 ' + arr.length + ' 行</div>' : '');
+  }
+  function renderChatResult(res){
+    const answer = res.answer || "（后端未返回文字结论）";
+    const intent = res.intent || {};
+    const steps = Array.isArray(res.steps) ? res.steps : [];
+    const data = res.data;
+    let intentHtml = "";
+    const intentKeys = Object.keys(intent);
+    if(intentKeys.length){
+      intentHtml = '<div class="intent-line"><span class="cell-muted">识别意图：</span>' +
+        intentKeys.slice(0,8).map(k => '<span class="fact"><b>' + esc(k) + '</b> ' + esc(typeof intent[k] === "object" ? JSON.stringify(intent[k]) : intent[k]) + '</span>').join("") +
+        '</div>';
+    }
+    let stepsHtml = "";
+    if(steps.length){
+      stepsHtml = '<div class="steps-box"><div class="steps-head" id="stepsToggle"><span>执行步骤（' + steps.length + ' 步，可追溯）</span><span>展开 / 收起</span></div>' +
+        '<div class="steps-list" id="stepsList">' + steps.map((s,i) => {
+          const obj = typeof s === "object" && s !== null ? s : {detail:String(s)};
+          const tool = obj.tool || obj.name || obj.action || ("步骤 " + (i+1));
+          const detail = obj.detail || obj.summary || obj.description || obj.message || obj.result || "";
+          return '<div class="step-item"><div class="step-idx">' + (i+1) + '</div><div class="step-main">' +
+            '<span class="step-tool">' + esc(tool) + '</span>' +
+            (detail ? '<div class="step-detail">' + esc(typeof detail === "object" ? JSON.stringify(detail) : detail) + '</div>' : '') +
+            '</div></div>';
+        }).join("") + '</div></div>';
+    }
+    let dataHtml = "";
+    if(data !== undefined && data !== null){
+      const facts = [];
+      let table = null;
+      if(Array.isArray(data)) table = data;
+      else if(typeof data === "object"){
+        Object.keys(data).forEach(k => {
+          const v = data[k];
+          if(Array.isArray(v) && !table && v.length && typeof v[0] === "object") table = v;
+          else if(v !== null && typeof v !== "object") facts.push([k,v]);
+        });
+      }
+      dataHtml = '<div class="data-preview"><div class="data-preview-title">结构化结果</div>';
+      if(facts.length) dataHtml += '<div class="facts">' + facts.slice(0,10).map(([k,v]) =>
+        '<span class="fact"><b>' + esc(k) + '</b> ' + esc(v) + '</span>').join("") + '</div>';
+      if(table) dataHtml += renderGenericTable(table);
+      else if(!facts.length) dataHtml += '<div class="cell-muted">无结构化明细</div>';
+      dataHtml += "</div>";
+    }
+    $("chatResult").innerHTML = '<div class="answer-box"><div class="answer-label">NetBuddy 结论</div>' +
+      '<div class="answer-text">' + esc(answer) + '</div>' + intentHtml + '</div>' + stepsHtml + dataHtml;
+    const toggle = $("stepsToggle");
+    if(toggle) toggle.addEventListener("click", () => $("stepsList").classList.toggle("hidden"));
+    $("agentTaskBadge").textContent = res.task_id ? "任务 " + res.task_id : "已完成";
+  }
+  async function askAgent(e){
+    if(e && e.preventDefault) e.preventDefault();
+    const input = $("chatInput"), btn = $("chatSubmit");
+    const question = input.value.trim();
+    if(!question){ toast("请输入要查询的问题", "error"); input.focus(); return; }
+    btn.disabled = true; btn.textContent = "思考中…";
+    $("agentTaskBadge").textContent = "执行中";
+    renderState($("chatResult"), "loading", "", "Agent 正在解析意图并调用业务工具");
+    try{
+      const res = await post("/api/agent/chat", {question:question});
+      state.chat = res;
+      if(res.success === false) throw new Error(res.message || "Agent 执行失败");
+      renderChatResult(res);
+    }catch(err){
+      $("chatResult").innerHTML = "";
+      renderState($("chatResult"), "error", "智能问数失败", err.message, () => askAgent(null));
+      $("agentTaskBadge").textContent = "执行失败";
+    }finally{
+      btn.disabled = false; btn.textContent = "提问";
+    }
+  }
+
+  /* ---------- 工单与人工确认草稿 ---------- */
+  async function loadWorkOrders(){
+    const body = $("workOrderBody");
+    renderState(body, "loading", "", "正在读取整改工单列表");
+    try{
+      const res = await get("/api/work-orders");
+      const items = (res && res.data && (res.data.items || res.data.work_orders)) || [];
+      state.workOrders = items;
+      if(!items.length){
+        renderState(body, "empty", "暂无工单记录", "初始化标准数据后将展示样例工单");
+        return;
+      }
+      const rows = items.map(it => {
+        const status = it.status || "待确认";
+        const cls = status.indexOf("处理") >= 0 || status.indexOf("派发") >= 0 ? "badge-blue" : (status.indexOf("完成") >= 0 ? "badge-green" : "badge-amber");
+        return '<tr>' +
+          '<td class="cell-strong">' + esc(it.work_order_id || "—") + '</td>' +
+          '<td>' + esc(it.period_id || "—") + '</td>' +
+          '<td>' + esc(it.city_name || cityName(it.city_id)) + '</td>' +
+          '<td>' + esc(it.metric_name || metricName(it.metric_id)) + '</td>' +
+          '<td><span class="badge ' + cls + '">' + esc(status) + '</span></td>' +
+          '<td>' + esc(it.problem_type || "—") + '</td>' +
+          '<td style="white-space:normal;max-width:260px">' + esc(it.problem_desc || "—") + '</td>' +
+          '<td style="white-space:normal;max-width:240px">' + esc(it.suggestion || "—") + '</td>' +
+          '<td>' + esc(it.responsible_dept || "—") + '</td>' +
+          '<td>' + esc(it.deadline || "—") + '</td>' +
+          '<td><button class="btn btn-sm" data-wo-draft="' + esc(it.period_id || state.period) + '|' + esc(it.city_id || "") + '|' + esc(it.metric_id || "") + '"' +
+          (!it.city_id || !it.metric_id ? ' disabled title="缺少地市或指标编码"' : '') + '>人工确认草稿</button></td>' +
+          '</tr>';
+      }).join("");
+      body.innerHTML = '<div class="table-wrap"><table><thead><tr>' +
+        '<th>工单编号</th><th>周期</th><th>地市</th><th>指标</th><th>状态</th><th>问题类型</th>' +
+        '<th>问题描述</th><th>整改建议</th><th>责任部门</th><th>截止日期</th><th>操作</th>' +
+        '</tr></thead><tbody>' + rows + '</tbody></table></div>';
+      body.querySelectorAll("[data-wo-draft]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const p = btn.getAttribute("data-wo-draft").split("|");
+          createDraft({period_id:p[0], city_id:p[1], metric_id:p[2]});
+        });
+      });
+    }catch(err){
+      renderState(body, "error", "工单加载失败", err.message, loadWorkOrders);
+    }
+  }
+  async function createDraft(payload){
+    try{
+      toast("正在生成工单草稿（需人工确认）…");
+      const res = await post("/api/work-orders/draft", Object.assign({
+        require_human_confirmation:true
+      }, payload));
+      const data = (res && res.data) || res || {};
+      const draft = data.draft || data;
+      const entries = Object.keys(draft).map(k => {
+        const v = draft[k];
+        const text = typeof v === "object" && v !== null ? JSON.stringify(v, null, 2) : String(v === null || v === undefined ? "—" : v);
+        return '<div class="kv-key">' + esc(k) + '</div><div class="kv-val">' + esc(text) + '</div>';
+      }).join("");
+      $("draftModalBody").innerHTML = '<div class="notice">该草稿由 Agent 生成，<strong>require_human_confirmation = true</strong>，须经人工复核确认后方可派发，不会自动写入正式工单。</div>' +
+        (entries ? '<div class="kv-grid">' + entries + '</div>' : '<div class="cell-muted">后端未返回草稿明细</div>');
+      $("draftModal").classList.remove("hidden");
+    }catch(err){
+      toast("生成工单草稿失败：" + err.message, "error");
+    }
+  }
+
+  /* ---------- 服务设置 ---------- */
+  function openSettings(){
+    $("apiBaseInput").value = API_BASE;
+    $("settingsModal").classList.remove("hidden");
+  }
+  function closeSettings(){ $("settingsModal").classList.add("hidden"); }
+  $("settingsCloseBtn").addEventListener("click", closeSettings);
+  $("settingsCancelBtn").addEventListener("click", closeSettings);
+  $("settingsSaveBtn").addEventListener("click", () => {
+    API_BASE = $("apiBaseInput").value.trim().replace(/\/+$/,"");
+    localStorage.setItem("netbuddy_api_base", API_BASE);
+    closeSettings();
+    toast("接口地址已更新", "ok");
+    loadAll();
+  });
+  $("draftCloseBtn").addEventListener("click", () => $("draftModal").classList.add("hidden"));
+  $("draftConfirmCloseBtn").addEventListener("click", () => $("draftModal").classList.add("hidden"));
+  ["draftModal","settingsModal"].forEach(id => {
+    $(id).addEventListener("click", e => { if(e.target === $(id)) $(id).classList.add("hidden"); });
+  });
+  document.addEventListener("keydown", e => { if(e.key === "Escape"){
+    $("draftModal").classList.add("hidden");
+    $("settingsModal").classList.add("hidden");
+  }});
+
+  /* ---------- 加载编排 ---------- */
+  async function loadPeriodData(){
+    renderKPI();
+    await Promise.allSettled([loadRanking(), loadRedLight(), loadSummary()]);
+    if(state.report) generateReport();
+  }
+  async function loadAll(){
+    renderState($("rankingBody"), "loading", "", "正在加载驾驶舱数据");
+    renderState($("redLightBody"), "loading", "", "正在加载红灯指标");
+    renderState($("summaryBody"), "loading", "", "正在加载指标汇总");
+    renderState($("trendBody"), "loading", "", "正在加载周期趋势");
+    renderState($("workOrderBody"), "loading", "", "正在加载工单列表");
+    const health = await checkHealth();
+    await Promise.allSettled([
+      loadPeriodData(),
+      loadTrend(),
+      loadWorkOrders()
+    ]);
+    if(!health) showBanner("error", "后端服务暂不可达，请启动 FastAPI 服务（默认 8000 端口）后点击「刷新」。", "打开设置", openSettings);
+    $("statusBanner").dataset.ready = "1";
+  }
+
+  initFilters();
+  loadAll();
+})();
+</script>
+</body>
+</html>
