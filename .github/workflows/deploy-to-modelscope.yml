@@ -1,0 +1,47 @@
+name: Deploy to ModelScope Studio
+
+# 每次推送到 main 分支（或手动触发）自动同步代码并部署到魔搭创空间 Docker 环境
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: modelscope-studio-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Sync code to ModelScope Studio (master branch)
+        env:
+          MODELSCOPE_API_KEY: ${{ secrets.MODELSCOPE_API_KEY }}
+          STUDIO: gsym236998/netbuddy
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add modelscope "https://oauth2:${MODELSCOPE_API_KEY}@www.modelscope.cn/studios/${STUDIO}.git"
+          git fetch modelscope master || true
+          if git rev-parse --verify modelscope/master >/dev/null 2>&1; then
+            # 魔搭首次创建会自带初始提交，保留本地版本合并一次，使后续可 fast-forward
+            git merge --allow-unrelated-histories -X ours modelscope/master -m "Merge ModelScope Studio" || true
+          fi
+          git push modelscope HEAD:master
+          echo "Code synced to https://www.modelscope.cn/studios/${STUDIO}"
+
+      - name: Trigger ModelScope Studio deployment
+        env:
+          MODELSCOPE_API_KEY: ${{ secrets.MODELSCOPE_API_KEY }}
+          STUDIO: gsym236998/netbuddy
+        run: |
+          set -e
+          resp=$(curl -fsS -X POST "https://modelscope.cn/openapi/v1/studios/${STUDIO}/deploy" \
+            -H "Authorization: Bearer ${MODELSCOPE_API_KEY}")
+          echo "Deploy response: ${resp}"
