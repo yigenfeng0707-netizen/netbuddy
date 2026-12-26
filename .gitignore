@@ -1,0 +1,37 @@
+# Python 虚拟环境与字节码
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+dist/
+build/
+
+# 运行期数据库与生成物
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+reports/
+storage/
+*.log
+logs/
+
+# 密钥与本地环境配置（模板 .env.example 保留）
+.env
+.env.local
+
+# 测试与工具缓存
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# 编辑器与系统文件
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
